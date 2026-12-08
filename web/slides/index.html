@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vault-dustwatch — slides</title>
+<style>
+  :root{
+    --bg:#070a0f; --card:#0d131c; --line:rgba(148,163,184,.18); --txt:#dbe6f2;
+    --dim:#7b8ca3; --ok:#34d399; --warn:#fbbf24; --bad:#fb7185; --acc:#7dd3fc;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);
+    font:16px/1.55 var(--mono);overflow:hidden}
+  .stage{position:fixed;inset:0;background:
+      radial-gradient(1100px 420px at 8% -10%,rgba(56,189,248,.16),transparent 62%),
+      radial-gradient(900px 380px at 96% 118%,rgba(167,139,250,.15),transparent 62%);}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:6vh 7vw;animation:fade .28s ease}
+  .slide.on{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--acc);margin-bottom:18px}
+  h1{font-size:clamp(30px,4.6vw,60px);line-height:1.08;margin:0 0 22px;color:#f2f8ff;letter-spacing:-.01em;font-weight:600}
+  h2{font-size:clamp(24px,3.2vw,40px);line-height:1.15;margin:0 0 26px;color:#f2f8ff;font-weight:600;letter-spacing:-.01em}
+  p{margin:0 0 14px;color:#c3d0de;font-size:clamp(15px,1.5vw,20px);max-width:60ch}
+  ul{margin:0;padding-left:22px}
+  li{margin:0 0 12px;color:#c3d0de;font-size:clamp(15px,1.5vw,20px)}
+  .muted{color:var(--dim)}
+  .accent{color:var(--acc)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+  .box{border:1px solid var(--line);background:linear-gradient(180deg,#0e141e,#0b1119);
+    border-radius:14px;padding:20px 22px}
+  .box h3{margin:0 0 10px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  .box p{margin:0;font-size:16px}
+  code{background:rgba(148,163,184,.12);padding:2px 6px;border-radius:5px;font-size:.92em;color:#d7e6f5}
+  pre{background:#0b1119;border:1px solid var(--line);border-radius:12px;padding:18px 20px;
+    overflow:hidden;margin:0;font-size:clamp(12px,1.25vw,17px);line-height:1.6;color:#c3d0de}
+  .footer{position:absolute;left:7vw;right:7vw;bottom:3.2vh;display:flex;justify-content:space-between;
+    align-items:center;font-size:12px;color:#4b5b6e;letter-spacing:.06em;text-transform:uppercase}
+  .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(148,163,184,.12)}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7dd3fc,#a78bfa);transition:width .25s}
+  .tag{display:inline-block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:5px 11px;border-radius:999px;border:1px solid rgba(148,163,184,.3);color:#9fb3c8;margin-right:8px}
+  .tag.live{color:#6ee7b7;border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+  .big{font-size:clamp(34px,6vw,84px);line-height:1;font-weight:600;letter-spacing:-.02em}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- 1 -->
+  <section class="slide on">
+    <div class="kicker">CruzL Labs · Alchemy University final project</div>
+    <h1>vault-dustwatch</h1>
+    <p class="muted" style="font-size:clamp(17px,1.9vw,24px)">Detecting share-price invariants in DeFi vaults — and proving one that breaks.</p>
+    <p style="margin-top:26px">
+      <span class="tag live">Sepolia</span>
+      <span class="tag">Foundry</span>
+      <span class="tag">read-only monitor</span>
+    </p>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="kicker">The problem</div>
+    <h2>A vault can lose your deposit without a single error.</h2>
+    <div class="cols">
+      <div>
+        <p>Vaults price shares with integer maths:</p>
+        <pre>shares = assets * totalShares / totalAssets</pre>
+        <p style="margin-top:16px">Solidity has no decimals. Every division rounds — and <span class="bad">the direction decides who wins.</span></p>
+      </div>
+      <div class="box">
+        <h3>Real consequence</h3>
+        <p>Deposit 1,000 USD into a vault whose share supply is <code>1</code> and price was inflated by a donation — and you can receive <span class="bad">0 shares</span>.</p>
+        <p style="margin-top:12px" class="muted">Funds stay in the contract. The attacker redeems them.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="kicker">Why it matters</div>
+    <h2>Vaults are the most reused primitive in DeFi.</h2>
+    <ul>
+      <li>Same maths in yield aggregators, lending pools, LSTs, RWA wrappers.</li>
+      <li>A silent one-shot loss never shows up as a revert or a failed test.</li>
+      <li>Most teams check <span class="accent">unit tests</span> — few watch the <span class="accent">invariant</span> over time.</li>
+      <li>An invariant is a rule that must always hold, e.g. <code>totalAssets ≥ Σ claimable</code>.</li>
+    </ul>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="kicker">What I built</div>
+    <h2>Three pieces, one purpose: make the risk visible.</h2>
+    <div class="cols">
+      <div class="box"><h3>1 · PoC vault</h3><p><code>DustVault.sol</code> — minimal ERC-4626-style vault with floor rounding and no virtual shares. Deliberately vulnerable.</p></div>
+      <div class="box"><h3>2 · Monitor</h3><p>CLI + web dashboard that rebuild every holder from <code>Deposit</code>/<code>Withdraw</code> events and compare claimable value with the vault balance.</p></div>
+    </div>
+    <div class="box" style="margin-top:20px"><h3>3 · Write-up</h3><p><code>docs/finding.md</code> — root cause, proof of concept, impact and remediation, in bug-report form.</p></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="kicker">How the monitor works</div>
+    <h2>Rebuild, compare, report.</h2>
+    <pre>eth_getLogs(Deposit, Withdraw)  →  per-holder shares + net deposits
+eth_call(totalAssets)           →  assets actually in the vault
+eth_call(totalShares)           →  supply outstanding
+
+claimable[i] = shares[i] * totalAssets / totalShares
+dust         = totalAssets - Σ claimable</pre>
+    <p style="margin-top:18px">
+      <span class="ok">OK</span> claimable matches balance ·
+      <span class="warn">VULNERABLE</span> supply tiny vs assets ·
+      <span class="bad">INVARIANT BROKEN</span> a holder is underwater
+    </p>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="kicker">Demo · part 1</div>
+    <h2>The attack, reproduced in Foundry.</h2>
+    <pre>attacker.deposit(1);                      // totalShares = 1
+usd.transfer(vault, 1_000e6);             // price inflated by donation
+victim.deposit(1_000e6);                  // shares = 0   ← the bug
+attacker.withdraw(1);                     // walks away with 2_000e6 + 1</pre>
+    <p style="margin-top:16px" class="muted">Asserted in <code>testShareInflationStealsFirstDeposit</code>: victim −1,000 USD, attacker +1,000 USD.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="kicker">Demo · part 2</div>
+    <h2>Live on Sepolia, watched by the monitor.</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Deployment</h3>
+        <p><code>DustVault</code><br><span class="muted" style="font-size:14px">0x95B9c3BD…35D03841</span></p>
+        <p style="margin-top:12px"><code>MockUSD</code><br><span class="muted" style="font-size:14px">0x50C2DE84…9ace</span></p>
+      </div>
+      <div class="box">
+        <h3>Monitor verdict</h3>
+        <p class="warn" style="font-size:20px">VULNERABLE</p>
+        <p class="muted" style="margin-top:10px">1 share against 1,000.000001 mUSD — one more deposit rounds to zero.</p>
+      </div>
+    </div>
+    <p style="margin-top:20px" class="accent">cruzlxyz.github.io/vault-dustwatch</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="kicker">Secondary finding</div>
+    <h2>Assets that land on an empty vault are stranded forever.</h2>
+    <p>With <code>totalShares = 0</code>, a donation or stray transfer can never be redeemed — there is no share to burn.</p>
+    <p class="muted">Tested in <code>testAssetsStrandedWhenVaultEmpty</code>. Same class of accounting drift, different trigger.</p>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="kicker">The fix</div>
+    <h2>Four changes make the attack unprofitable.</h2>
+    <ul>
+      <li><span class="accent">Virtual shares / assets</span> (OpenZeppelin ERC4626 with offset) so the price can't be moved cheaply.</li>
+      <li><span class="accent">Dead shares</span> minted at deploy — the supply is never 1.</li>
+      <li>Round <span class="accent">down on deposit, up on withdraw</span> — always in the vault's favour.</li>
+      <li>Minimum first deposit + <code>minSharesOut</code> slippage guard on deposits.</li>
+    </ul>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div class="kicker">Wrap up</div>
+    <h2>Repo, live monitor, write-up.</h2>
+    <p><span class="muted">repo</span> &nbsp;github.com/cruzlxyz/vault-dustwatch</p>
+    <p><span class="muted">live</span> &nbsp;cruzlxyz.github.io/vault-dustwatch</p>
+    <p><span class="muted">tests</span> 4 passing · CI on every push</p>
+    <p style="margin-top:30px" class="muted">CruzL Labs · Fauzan Hidayatulloh · independent security researcher</p>
+  </section>
+
+  <div class="footer">
+    <span>vault-dustwatch</span>
+    <span id="counter">1 / 10</span>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+let i = 0;
+const params = new URLSearchParams(location.search);
+if (params.get('n')) i = Math.min(slides.length - 1, Math.max(0, parseInt(params.get('n'), 10) - 1));
+
+function show(n) {
+  i = Math.min(slides.length - 1, Math.max(0, n));
+  slides.forEach((s, k) => s.classList.toggle('on', k === i));
+  document.getElementById('counter').textContent = (i + 1) + ' / ' + slides.length;
+  document.getElementById('progress').style.width = ((i + 1) / slides.length * 100) + '%';
+  history.replaceState(null, '', '?n=' + (i + 1));
+}
+window.go = show;
+window.next = () => show(i + 1);
+window.prev = () => show(i - 1);
+
+addEventListener('keydown', (e) => {
+  if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+  if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+addEventListener('click', (e) => { if (e.clientX > innerWidth / 2) show(i + 1); else show(i - 1); });
+show(i);
+</script>
+</body>
+</html>

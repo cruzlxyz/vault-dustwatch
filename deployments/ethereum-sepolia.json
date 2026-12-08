@@ -1,0 +1,24 @@
+{
+  "network": "ethereum-sepolia",
+  "chainId": 11155111,
+  "deployer": "0xBB67cd03faBa761dF6729df5475CaB344b89e4E3",
+  "contracts": {
+    "MockUSD": "0x50C2DE840c53a5e17337f5E79b26d8E5Ec769ace",
+    "DustVault": "0x95B9c3BDab98be01f5944560C6b7639335D03841"
+  },
+  "deployTx": {
+    "MockUSD": "0xfe80d550bb9027e80c7f161d8442b5b745abbd8d9ad3f930ad5157c7a7ee66f9",
+    "DustVault": "0x23021ce5ed1f5034a4e8d32fc0fef11229e5faeb813d9e2624597cad7f2ceb97"
+  },
+  "demoTx": {
+    "mint": "0xde8c282a39f47f11a1428349510180189f74838b973f9a4d691f5ae9d108d501",
+    "approve": "0xc70599f289beddfdf833693d5a096775e0db3b09485ab4c23e7d90607743b9ee",
+    "deposit": "0x9683bcb5d330181c98ada383794c6a1c13a4924bde082aeea344e4a99ed70882",
+    "donate": "0xefeeb3e6838290886bd70f93b1292cdec54643a2f18ae643ef2d22c329d39271"
+  },
+  "state": {
+    "totalShares": "1",
+    "totalAssets": "1000000001"
+  },
+  "explorer": "https://sepolia.etherscan.io/address/0x95B9c3BDab98be01f5944560C6b7639335D03841"
+}

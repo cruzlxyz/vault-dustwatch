@@ -1,0 +1,11 @@
+# secrets — never commit
+.env
+.env.*
+!.env.example
+private_key*.txt
+
+# build artifacts
+out/
+cache/
+broadcast/
+node_modules/
